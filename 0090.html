@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>匿名反馈系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 修复：使用更可靠的二维码库 -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            padding: 25px 0;
+            border-radius: 0 0 15px 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+        
+        .tagline {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .panel-switcher {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .panel-btn {
+            padding: 10px 20px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .panel-btn.active {
+            background-color: white;
+            color: #4b6cb7;
+        }
+        
+        .panel-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .panel-container.active {
+            display: block;
+        }
+        
+        .tabs {
+            display: flex;
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 16px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-align: center;
+            flex-grow: 1;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid #4b6cb7;
+            color: #4b6cb7;
+            background-color: #f8f9fa;
+        }
+        
+        .tab-content {
+            display: none;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            border-color: #4b6cb7;
+            outline: none;
+        }
+        
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        .btn {
+            padding: 14px 30px;
+            background-color: #4b6cb7;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background-color: #3a5899;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .btn-success {
+            background-color: #28a745;
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        .btn-qr {
+            background-color: #17a2b8;
+        }
+        
+        .btn-qr:hover {
+            background-color: #138496;
+        }
+        
+        .btn-danger {
+            background-color: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        
+        .code-display {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #4b6cb7;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .code-value {
+            font-family: 'Courier New', monospace;
+            font-size: 22px;
+            font-weight: bold;
+            color: #4b6cb7;
+            letter-spacing: 2px;
+            margin: 10px 0;
+        }
+        
+        .statistics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border-top: 5px solid #4b6cb7;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #4b6cb7;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 13px;
+            display: inline-block;
+        }
+        
+        .status-replied {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 13px;
+            display: inline-block;
+        }
+        
+        .share-link {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .link-text {
+            font-family: 'Courier New', monospace;
+            color: #4b6cb7;
+            word-break: break-all;
+            flex-grow: 1;
+        }
+        
+        .copy-btn {
+            background-color: #4b6cb7;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border-left: 5px solid #28a745;
+        }
+        
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-left: 5px solid #dc3545;
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        /* 二维码样式 */
+        .qr-section {
+            margin-top: 30px;
+            padding: 25px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #17a2b8;
+        }
+        
+        .qr-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        .qr-code {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            min-width: 200px;
+        }
+        
+        #qrcode {
+            margin: 0 auto 15px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        .qr-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .qr-instructions {
+            flex: 1;
+            min-width: 280px;
+        }
+        
+        .qr-instructions ol {
+            padding-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .qr-instructions li {
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .panel-switcher {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .tab {
+                width: 100%;
+                border-bottom: 1px solid #eee;
+            }
+            
+            .tab.active {
+                border-bottom: 3px solid #4b6cb7;
+            }
+            
+            .statistics {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .qr-container {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .qr-instructions {
+                min-width: 100%;
+            }
+        }
+        
+        .instructions {
+            background-color: #e8f4fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 5px solid #4b6cb7;
+        }
+        
+        .feedback-item {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid #4b6cb7;
+        }
+        
+        .feedback-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .admin-reply {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 5px solid #28a745;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .no-data i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+        
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .feature-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        
+        .feature-icon {
+            font-size: 2rem;
+            color: #4b6cb7;
+            margin-bottom: 15px;
+        }
+        
+        .admin-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        .action-btn.edit {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .action-btn.delete {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .action-btn.reply {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .qr-code-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .qr-option-btn {
+            padding: 10px 20px;
+            background-color: #e9ecef;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .qr-option-btn.active {
+            background-color: #4b6cb7;
+            color: white;
+            border-color: #4b6cb7;
+        }
+        
+        /* 登录面板样式 */
+        .login-panel {
+            max-width: 500px;
+            margin: 50px auto;
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .login-panel h2 {
+            margin-bottom: 10px;
+            color: #4b6cb7;
+        }
+        
+        .login-panel p {
+            margin-bottom: 30px;
+            color: #666;
+        }
+        
+        .password-input {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        
+        .password-input input {
+            padding-right: 45px;
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+        }
+        
+        /* 反馈人员面板样式 */
+        .feedback-panel-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .feedback-panel-header h2 {
+            color: #4b6cb7;
+            margin-bottom: 10px;
+        }
+        
+        .feedback-panel-header p {
+            color: #666;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* 管理员面板样式 */
+        .admin-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .admin-panel-header h2 {
+            color: #4b6cb7;
+        }
+        
+        .logout-btn {
+            padding: 10px 20px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .logout-btn:hover {
+            background-color: #c82333;
+        }
+        
+        .feedback-count-badge {
+            background-color: #4b6cb7;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .feedback-highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .highlight-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .highlight-card h3 {
+            color: #4b6cb7;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .highlight-list {
+            list-style-type: none;
+        }
+        
+        .highlight-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .highlight-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feedback-code {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #4b6cb7;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录面板 (初始显示) -->
+    <div id="loginPanel" class="login-panel">
+        <h2><i class="fas fa-comments"></i> 匿名反馈系统</h2>
+        <p>请选择您要访问的面板类型</p>
+        
+        <div style="margin-bottom: 30px;">
+            <button id="feedbackPanelBtn" class="btn" style="width: 100%; margin-bottom: 15px;">
+                <i class="fas fa-user"></i> 反馈人员面板
+            </button>
+            <p style="font-size: 14px; color: #666; margin-bottom: 25px;">提交反馈或查看回复</p>
+            
+            <button id="adminLoginBtn" class="btn btn-secondary" style="width: 100%;">
+                <i class="fas fa-user-shield"></i> 管理员登录
+            </button>
+        </div>
+        
+        <!-- 管理员密码输入区域 (默认隐藏) -->
+        <div id="adminLoginForm" style="display: none;">
+            <div class="form-group">
+                <label for="adminPassword">管理员密码</label>
+                <div class="password-input">
+                    <input type="password" id="adminPassword" placeholder="请输入管理员密码">
+                    <button type="button" class="toggle-password" id="togglePassword">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <button id="loginAdminBtn" class="btn btn-success" style="width: 100%;">
+                <i class="fas fa-sign-in-alt"></i> 登录管理员面板
+            </button>
+            <button id="backToSelectionBtn" class="btn btn-secondary" style="width: 100%; margin-top: 15px;">
+                <i class="fas fa-arrow-left"></i> 返回选择
+            </button>
+        </div>
+        
+        <div class="instructions" style="margin-top: 30px; text-align: left;">
+            <h4><i class="fas fa-info-circle"></i> 系统说明</h4>
+            <p><strong>反馈人员</strong>：可以匿名提交反馈并查看回复，无需密码。</p>
+            <p><strong>管理员</strong>：可以查看所有反馈、回复用户、生成统计和分享二维码，需要密码验证。</p>
+        </div>
+    </div>
+    
+    <!-- 反馈人员面板 (初始隐藏) -->
+    <div id="feedbackPanel" class="panel-container">
+        <header>
+            <div class="container">
+                <div class="header-content">
+                    <div>
+                        <h1 id="feedbackPanelTitle"><i class="fas fa-comments"></i> 匿名反馈系统</h1>
+                        <p class="tagline">提交您的匿名反馈，获取唯一编码查看回复</p>
+                    </div>
+                    <div class="panel-switcher">
+                        <button class="panel-btn active" data-panel="feedback">
+                            <i class="fas fa-user"></i> 反馈人员面板
+                        </button>
+                        <button id="switchToAdminBtn" class="panel-btn">
+                            <i class="fas fa-user-shield"></i> 管理员登录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <div class="feedback-panel-header">
+                <h2>欢迎使用匿名反馈系统</h2>
+                <p>您可以在此匿名提交反馈，系统将生成唯一编码供您查看管理员回复。所有提交都是完全匿名的，不会收集任何个人信息。</p>
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" data-tab="submit">提交反馈</div>
+                <div class="tab" data-tab="check">查看回复</div>
+            </div>
+            
+            <!-- 成功/错误消息 -->
+            <div id="successAlert" class="alert alert-success" style="display: none;">
+                <i class="fas fa-check-circle"></i> 操作成功！
+            </div>
+            <div id="errorAlert" class="alert alert-error" style="display: none;">
+                <i class="fas fa-exclamation-circle"></i> 操作失败，请重试。
+            </div>
+            
+            <!-- 提交反馈标签页 -->
+            <div id="submit" class="tab-content active">
+                <h3><i class="fas fa-paper-plane"></i> 提交匿名反馈</h3>
+                <p class="instructions">请填写以下表单提交您的反馈。您将收到一个唯一编码，用于后续查看管理员回复。所有提交都是匿名的。</p>
+                
+                <div class="form-group">
+                    <label for="feedbackText">反馈内容 *</label>
+                    <textarea id="feedbackText" placeholder="请详细描述您的反馈、建议或问题..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="feedbackCategory">反馈类别</label>
+                    <select id="feedbackCategory">
+                        <option value="general">一般建议</option>
+                        <option value="bug">问题报告</option>
+                        <option value="feature">功能请求</option>
+                        <option value="improvement">改进建议</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                
+                <button id="submitFeedback" class="btn">
+                    <i class="fas fa-paper-plane"></i> 提交反馈
+                </button>
+                
+                <div id="codeResult" class="code-display">
+                    <h3><i class="fas fa-key"></i> 您的唯一反馈编码</h3>
+                    <p>请保存此编码，用于查看管理员回复：</p>
+                    <div class="code-value" id="generatedCode">FB-XXXX-XXXX</div>
+                    <p><i class="fas fa-info-circle"></i> 您可以在"查看回复"页面使用此编码查看管理员的回复。</p>
+                </div>
+            </div>
+            
+            <!-- 查看回复标签页 -->
+            <div id="check" class="tab-content">
+                <h3><i class="fas fa-search"></i> 查看反馈回复</h3>
+                <p class="instructions">输入您的唯一反馈编码，查看管理员对您反馈的回复。</p>
+                
+                <div class="form-group">
+                    <label for="checkCode">反馈编码</label>
+                    <input type="text" id="checkCode" placeholder="请输入您的反馈编码，例如：FB-XXXX-XXXX">
+                </div>
+                
+                <button id="checkFeedback" class="btn">
+                    <i class="fas fa-search"></i> 查看回复
+                </button>
+                
+                <div id="feedbackResult" style="margin-top: 30px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 管理员面板 (初始隐藏) -->
+    <div id="adminPanel" class="panel-container">
+        <header>
+            <div class="container">
+                <div class="header-content">
+                    <div>
+                        <h1 id="adminPanelTitle"><i class="fas fa-comments"></i> 匿名反馈系统 - 管理面板</h1>
+                        <p class="tagline">查看、回复和管理所有反馈</p>
+                    </div>
+                    <div class="panel-switcher">
+                        <button class="panel-btn" data-panel="feedback">
+                            <i class="fas fa-user"></i> 反馈人员面板
+                        </button>
+                        <button class="panel-btn active" data-panel="admin">
+                            <i class="fas fa-user-shield"></i> 管理员面板
+                        </button>
+                        <button id="logoutAdminBtn" class="logout-btn">
+                            <i class="fas fa-sign-out-alt"></i> 退出登录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <div class="admin-panel-header">
+                <div>
+                    <h2><i class="fas fa-tachometer-alt"></i> 管理控制台</h2>
+                    <p>总反馈数: <span class="feedback-count-badge" id="adminTotalFeedback">0</span></p>
+                </div>
+                <div>
+                    <button id="generateQRBtn" class="btn btn-qr">
+                        <i class="fas fa-qrcode"></i> 生成分享二维码
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 成功/错误消息 -->
+            <div id="adminSuccessAlert" class="alert alert-success" style="display: none;">
+                <i class="fas fa-check-circle"></i> 操作成功！
+            </div>
+            <div id="adminErrorAlert" class="alert alert-error" style="display: none;">
+                <i class="fas fa-exclamation-circle"></i> 操作失败，请重试。
+            </div>
+            
+            <!-- 反馈概览 -->
+            <div class="feedback-highlights">
+                <div class="highlight-card">
+                    <h3><i class="fas fa-clock"></i> 最新反馈</h3>
+                    <ul class="highlight-list" id="latestFeedback">
+                        <!-- 动态生成 -->
+                    </ul>
+                </div>
+                
+                <div class="highlight-card">
+                    <h3><i class="fas fa-exclamation-circle"></i> 待回复反馈</h3>
+                    <ul class="highlight-list" id="pendingFeedbackList">
+                        <!-- 动态生成 -->
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" data-tab="allFeedback">所有反馈</div>
+                <div class="tab" data-tab="stats">反馈统计</div>
+                <div class="tab" data-tab="settings">系统设置</div>
+                <div class="tab" data-tab="share">分享系统</div>
+            </div>
+            
+            <!-- 所有反馈标签页 -->
+            <div id="allFeedback" class="tab-content active">
+                <h3><i class="fas fa-list-alt"></i> 所有反馈</h3>
+                <div id="allFeedbackTable">
+                    <!-- 反馈表格动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 反馈统计标签页 -->
+            <div id="stats" class="tab-content">
+                <h3><i class="fas fa-chart-bar"></i> 反馈统计</h3>
+                <p class="instructions">实时查看收集到的反馈统计信息。</p>
+                
+                <div class="statistics">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalFeedback">0</div>
+                        <div class="stat-label">总反馈数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="pendingFeedback">0</div>
+                        <div class="stat-label">待回复</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="repliedFeedback">0</div>
+                        <div class="stat-label">已回复</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="todayFeedback">0</div>
+                        <div class="stat-label">今日新增</div>
+                    </div>
+                </div>
+                
+                <h3>按类别统计</h3>
+                <table id="categoryTable">
+                    <thead>
+                        <tr>
+                            <th>反馈类别</th>
+                            <th>数量</th>
+                            <th>百分比</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 系统设置标签页 -->
+            <div id="settings" class="tab-content">
+                <h3><i class="fas fa-cog"></i> 系统设置</h3>
+                <p class="instructions">在此修改系统设置、管理分类和修改管理员密码。</p>
+                
+                <div class="settings-grid">
+                    <div>
+                        <h4><i class="fas fa-sliders-h"></i> 基本设置</h4>
+                        
+                        <div class="form-group">
+                            <label for="systemTitle">系统标题</label>
+                            <input type="text" id="systemTitle" placeholder="匿名反馈系统">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="welcomeMessage">欢迎消息</label>
+                            <textarea id="welcomeMessage" placeholder="欢迎使用匿名反馈系统..."></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="newAdminPassword">新管理员密码</label>
+                            <input type="password" id="newAdminPassword" placeholder="输入新密码（留空则不修改）">
+                        </div>
+                        
+                        <button id="saveSettings" class="btn">
+                            <i class="fas fa-save"></i> 保存设置
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <h4><i class="fas fa-tags"></i> 管理分类</h4>
+                        
+                        <div class="form-group">
+                            <label for="newCategory">添加新分类</label>
+                            <input type="text" id="newCategory" placeholder="新分类名称">
+                            <button id="addCategory" class="btn btn-secondary" style="margin-top: 10px; width: auto;">
+                                <i class="fas fa-plus"></i> 添加分类
+                            </button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>当前分类</label>
+                            <div id="categoryList">
+                                <!-- 分类列表动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 分享系统标签页 -->
+            <div id="share" class="tab-content">
+                <h3><i class="fas fa-share-alt"></i> 分享反馈系统</h3>
+                <p class="instructions">通过以下链接快速分享本反馈系统给团队成员。</p>
+                
+                <div class="share-link">
+                    <div class="link-text" id="systemLink">https://anonymous-feedback-system.example.com</div>
+                    <button class="copy-btn" id="copyLinkBtn">
+                        <i class="fas fa-copy"></i> 复制链接
+                    </button>
+                </div>
+                
+                <!-- 二维码分享区域 -->
+                <div class="qr-section">
+                    <h4><i class="fas fa-qrcode"></i> 二维码分享</h4>
+                    <p>生成二维码，方便团队成员扫描快速访问反馈系统。</p>
+                    
+                    <div class="qr-code-options">
+                        <button class="qr-option-btn active" data-qr-type="feedback">反馈人员面板</button>
+                        <button class="qr-option-btn" data-qr-type="submit">直接反馈页面</button>
+                        <button class="qr-option-btn" data-qr-type="check">查看回复页面</button>
+                    </div>
+                    
+                    <div class="qr-container">
+                        <div class="qr-code">
+                            <div id="qrcode"></div>
+                            <p>扫描二维码访问反馈系统</p>
+                            <div class="qr-actions">
+                                <button id="generateQRCodeBtn" class="btn btn-qr">
+                                    <i class="fas fa-qrcode"></i> 生成二维码
+                                </button>
+                                <button id="downloadQRBtn" class="btn btn-secondary">
+                                    <i class="fas fa-download"></i> 下载二维码
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="qr-instructions">
+                            <h5>如何使用二维码分享：</h5>
+                            <ol>
+                                <li>选择二维码类型（反馈人员面板、直接反馈或查看回复）</li>
+                                <li>点击"生成二维码"按钮生成对应二维码</li>
+                                <li>将二维码保存或打印，放置在团队公告板或分享给成员</li>
+                                <li>成员使用手机摄像头扫描二维码即可快速访问</li>
+                                <li>可选：点击"下载二维码"保存高清图片</li>
+                            </ol>
+                            <div class="instructions" style="margin-top: 15px; padding: 10px;">
+                                <p><strong>提示：</strong> "直接反馈"二维码将直接打开提交反馈页面，"查看回复"二维码将直接打开查看回复页面。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 用于下载二维码的隐藏canvas -->
+    <canvas id="qrCanvas" style="display: none;"></canvas>
+    
+    <script>
+        // 全局状态
+        let currentPanel = 'login'; // login, feedback, admin
+        let isAdminAuthenticated = false;
+        let adminPassword = 'admin123'; // 默认密码
+        let currentQRCode = null; // 存储当前二维码实例
+        
+        // 初始化数据
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查是否有现有数据
+            if (!localStorage.getItem('feedbackSystemSettings')) {
+                initializeData();
+            } else {
+                // 从本地存储加载管理员密码
+                const storedPassword = localStorage.getItem('adminPassword');
+                if (storedPassword) {
+                    adminPassword = storedPassword;
+                }
+            }
+            
+            // 加载设置
+            loadSettings();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 显示登录面板
+            showPanel('login');
+            
+            // 测试二维码库是否加载成功
+            console.log('QRCode library loaded:', typeof QRCode !== 'undefined');
+        });
+        
+        // 初始化数据
+        function initializeData() {
+            const defaultSettings = {
+                systemTitle: "匿名反馈系统",
+                welcomeMessage: "欢迎使用匿名反馈系统，您的反馈对我们非常重要！",
+                categories: ["一般建议", "问题报告", "功能请求", "改进建议", "其他"]
+            };
+            
+            localStorage.setItem('feedbackSystemSettings', JSON.stringify(defaultSettings));
+            localStorage.setItem('feedbackData', JSON.stringify([]));
+            localStorage.setItem('adminPassword', adminPassword);
+        }
+        
+        // 加载设置
+        function loadSettings() {
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            if (settings) {
+                document.getElementById('systemTitle').value = settings.systemTitle;
+                document.getElementById('welcomeMessage').value = settings.welcomeMessage;
+                
+                // 更新面板标题
+                document.getElementById('feedbackPanelTitle').innerHTML = `<i class="fas fa-comments"></i> ${settings.systemTitle}`;
+                document.getElementById('adminPanelTitle').innerHTML = `<i class="fas fa-comments"></i> ${settings.systemTitle} - 管理面板`;
+                
+                // 更新分类选择
+                updateCategorySelect();
+            }
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 登录面板按钮
+            document.getElementById('feedbackPanelBtn').addEventListener('click', () => showPanel('feedback'));
+            document.getElementById('adminLoginBtn').addEventListener('click', showAdminLoginForm);
+            document.getElementById('backToSelectionBtn').addEventListener('click', hideAdminLoginForm);
+            document.getElementById('loginAdminBtn').addEventListener('click', loginAdmin);
+            document.getElementById('togglePassword').addEventListener('click', togglePasswordVisibility);
+            
+            // 反馈人员面板
+            document.getElementById('submitFeedback').addEventListener('click', submitFeedback);
+            document.getElementById('checkFeedback').addEventListener('click', checkFeedback);
+            document.getElementById('switchToAdminBtn').addEventListener('click', () => showPanel('login'));
+            
+            // 管理员面板
+            document.getElementById('logoutAdminBtn').addEventListener('click', logoutAdmin);
+            document.getElementById('saveSettings').addEventListener('click', saveSettings);
+            document.getElementById('addCategory').addEventListener('click', addCategory);
+            document.getElementById('copyLinkBtn').addEventListener('click', copyLinkToClipboard);
+            document.getElementById('generateQRBtn').addEventListener('click', showShareTab);
+            document.getElementById('generateQRCodeBtn').addEventListener('click', generateQRCodeFromButton);
+            document.getElementById('downloadQRBtn').addEventListener('click', downloadQRCode);
+            
+            // 面板切换按钮
+            document.querySelectorAll('.panel-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (this.dataset.panel === 'feedback') {
+                        showPanel('feedback');
+                    } else if (this.dataset.panel === 'admin' && isAdminAuthenticated) {
+                        showPanel('admin');
+                    } else {
+                        showPanel('login');
+                    }
+                });
+            });
+            
+            // 标签页切换
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.dataset.tab;
+                    
+                    // 移除所有激活状态
+                    this.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    this.parentElement.parentElement.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 激活当前标签页
+                    this.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // 如果是统计标签页，更新统计数据
+                    if (tabId === 'stats' && currentPanel === 'admin') {
+                        updateStatistics();
+                    }
+                });
+            });
+            
+            // 二维码类型选择
+            document.querySelectorAll('.qr-option-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.qr-option-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    generateQRCode(this.dataset.qrType);
+                });
+            });
+        }
+        
+        // 显示面板
+        function showPanel(panel) {
+            // 隐藏所有面板
+            document.getElementById('loginPanel').style.display = 'none';
+            document.getElementById('feedbackPanel').classList.remove('active');
+            document.getElementById('adminPanel').classList.remove('active');
+            
+            // 更新当前面板
+            currentPanel = panel;
+            
+            // 显示指定面板
+            if (panel === 'login') {
+                document.getElementById('loginPanel').style.display = 'block';
+                hideAdminLoginForm();
+            } else if (panel === 'feedback') {
+                document.getElementById('feedbackPanel').classList.add('active');
+                
+                // 重置表单
+                document.getElementById('feedbackText').value = '';
+                document.getElementById('codeResult').style.display = 'none';
+                document.getElementById('feedbackResult').innerHTML = '';
+                document.getElementById('checkCode').value = '';
+                
+                // 激活第一个标签页
+                document.querySelector('#feedbackPanel .tab.active').classList.remove('active');
+                document.querySelector('#feedbackPanel .tab-content.active').classList.remove('active');
+                document.querySelector('#feedbackPanel .tab').classList.add('active');
+                document.querySelector('#feedbackPanel .tab-content').classList.add('active');
+            } else if (panel === 'admin') {
+                if (!isAdminAuthenticated) {
+                    showPanel('login');
+                    return;
+                }
+                
+                document.getElementById('adminPanel').classList.add('active');
+                
+                // 更新统计数据
+                updateAdminDashboard();
+                
+                // 加载反馈表格
+                loadFeedbackTable();
+                
+                // 加载分类列表
+                loadCategoryList();
+                
+                // 激活第一个标签页
+                document.querySelector('#adminPanel .tab.active').classList.remove('active');
+                document.querySelector('#adminPanel .tab-content.active').classList.remove('active');
+                document.querySelector('#adminPanel .tab').classList.add('active');
+                document.querySelector('#adminPanel .tab-content').classList.add('active');
+                
+                // 生成系统链接
+                generateSystemLink();
+            }
+        }
+        
+        // 显示管理员登录表单
+        function showAdminLoginForm() {
+            document.getElementById('adminLoginForm').style.display = 'block';
+            document.getElementById('feedbackPanelBtn').style.display = 'none';
+            document.getElementById('adminLoginBtn').style.display = 'none';
+            document.querySelector('#loginPanel p').textContent = '请输入管理员密码以登录管理面板';
+        }
+        
+        // 隐藏管理员登录表单
+        function hideAdminLoginForm() {
+            document.getElementById('adminLoginForm').style.display = 'none';
+            document.getElementById('feedbackPanelBtn').style.display = 'block';
+            document.getElementById('adminLoginBtn').style.display = 'block';
+            document.querySelector('#loginPanel p').textContent = '请选择您要访问的面板类型';
+            document.getElementById('adminPassword').value = '';
+        }
+        
+        // 切换密码显示/隐藏
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('adminPassword');
+            const toggleIcon = document.getElementById('togglePassword').querySelector('i');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            }
+        }
+        
+        // 管理员登录
+        function loginAdmin() {
+            const password = document.getElementById('adminPassword').value;
+            
+            if (password === adminPassword) {
+                isAdminAuthenticated = true;
+                showPanel('admin');
+                showAlert('admin', 'success', '管理员登录成功！');
+            } else {
+                showAlert('admin', 'error', '密码错误，请重试！');
+            }
+        }
+        
+        // 管理员退出
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            showPanel('login');
+            document.getElementById('adminPassword').value = '';
+        }
+        
+        // 生成唯一编码
+        function generateUniqueCode() {
+            const prefix = "FB";
+            const timestamp = Date.now().toString().substr(-6);
+            const random = Math.random().toString(36).substr(2, 4).toUpperCase();
+            return `${prefix}-${timestamp}-${random}`;
+        }
+        
+        // 提交反馈
+        function submitFeedback() {
+            const feedbackText = document.getElementById('feedbackText').value;
+            const category = document.getElementById('feedbackCategory').value;
+            
+            if (!feedbackText.trim()) {
+                showAlert('feedback', 'error', '请填写反馈内容');
+                return;
+            }
+            
+            // 生成唯一编码
+            const code = generateUniqueCode();
+            
+            // 创建反馈对象
+            const feedback = {
+                id: Date.now(),
+                code: code,
+                text: feedbackText,
+                category: category,
+                date: new Date().toISOString(),
+                status: 'pending', // pending, replied
+                adminReply: '',
+                replyDate: null
+            };
+            
+            // 获取现有反馈数据
+            let feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            feedbackData.push(feedback);
+            
+            // 保存到本地存储
+            localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+            
+            // 显示编码
+            document.getElementById('generatedCode').textContent = code;
+            document.getElementById('codeResult').style.display = 'block';
+            
+            // 清空表单
+            document.getElementById('feedbackText').value = '';
+            
+            // 显示成功消息
+            showAlert('feedback', 'success', '反馈提交成功！请保存您的唯一编码。');
+            
+            // 滚动到编码显示区域
+            document.getElementById('codeResult').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 查看反馈
+        function checkFeedback() {
+            const code = document.getElementById('checkCode').value.trim().toUpperCase();
+            
+            if (!code) {
+                showAlert('feedback', 'error', '请输入反馈编码');
+                return;
+            }
+            
+            // 获取反馈数据
+            const feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            const feedback = feedbackData.find(f => f.code === code);
+            
+            const resultDiv = document.getElementById('feedbackResult');
+            
+            if (!feedback) {
+                resultDiv.innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-search"></i>
+                        <h3>未找到反馈</h3>
+                        <p>请检查您的反馈编码是否正确。</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 格式化日期
+            const date = new Date(feedback.date);
+            const formattedDate = date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            
+            // 显示反馈
+            let statusBadge = feedback.status === 'pending' 
+                ? '<span class="status-pending">待回复</span>' 
+                : '<span class="status-replied">已回复</span>';
+            
+            let adminReplySection = '';
+            if (feedback.status === 'replied' && feedback.adminReply) {
+                const replyDate = new Date(feedback.replyDate);
+                const formattedReplyDate = replyDate.toLocaleDateString('zh-CN') + ' ' + replyDate.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                
+                adminReplySection = `
+                    <div class="admin-reply">
+                        <h4><i class="fas fa-reply"></i> 管理员回复</h4>
+                        <p>${feedback.adminReply}</p>
+                        <p class="feedback-meta">回复时间: ${formattedReplyDate}</p>
+                    </div>
+                `;
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="feedback-item">
+                    <div class="feedback-meta">
+                        <span>编码: <strong>${feedback.code}</strong></span>
+                        <span>提交时间: ${formattedDate}</span>
+                        <span>${statusBadge}</span>
+                    </div>
+                    <h4>您的反馈内容:</h4>
+                    <p>${feedback.text}</p>
+                    ${adminReplySection}
+                </div>
+            `;
+            
+            // 清空输入框
+            document.getElementById('checkCode').value = '';
+        }
+        
+        // 保存设置
+        function saveSettings() {
+            const systemTitle = document.getElementById('systemTitle').value;
+            const welcomeMessage = document.getElementById('welcomeMessage').value;
+            const newPassword = document.getElementById('newAdminPassword').value;
+            
+            // 获取当前设置
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            
+            // 更新设置
+            settings.systemTitle = systemTitle;
+            settings.welcomeMessage = welcomeMessage;
+            
+            // 保存设置
+            localStorage.setItem('feedbackSystemSettings', JSON.stringify(settings));
+            
+            // 更新密码（如果有输入）
+            if (newPassword) {
+                adminPassword = newPassword;
+                localStorage.setItem('adminPassword', newPassword);
+                document.getElementById('newAdminPassword').value = '';
+            }
+            
+            // 更新面板标题
+            document.getElementById('feedbackPanelTitle').innerHTML = `<i class="fas fa-comments"></i> ${systemTitle}`;
+            document.getElementById('adminPanelTitle').innerHTML = `<i class="fas fa-comments"></i> ${systemTitle} - 管理面板`;
+            
+            // 更新分类选择
+            updateCategorySelect();
+            
+            // 显示成功消息
+            showAlert('admin', 'success', '设置已保存！');
+        }
+        
+        // 添加分类
+        function addCategory() {
+            const newCategoryInput = document.getElementById('newCategory');
+            const newCategory = newCategoryInput.value.trim();
+            
+            if (!newCategory) {
+                showAlert('admin', 'error', '请输入分类名称');
+                return;
+            }
+            
+            // 获取当前设置
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            
+            // 检查是否已存在
+            if (settings.categories.includes(newCategory)) {
+                showAlert('admin', 'error', '该分类已存在');
+                return;
+            }
+            
+            // 添加新分类
+            settings.categories.push(newCategory);
+            
+            // 保存设置
+            localStorage.setItem('feedbackSystemSettings', JSON.stringify(settings));
+            
+            // 更新UI
+            updateCategorySelect();
+            loadCategoryList();
+            
+            // 清空输入框
+            newCategoryInput.value = '';
+            
+            // 显示成功消息
+            showAlert('admin', 'success', '分类已添加！');
+        }
+        
+        // 更新分类选择
+        function updateCategorySelect() {
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            const categorySelect = document.getElementById('feedbackCategory');
+            
+            // 清空现有选项
+            categorySelect.innerHTML = '';
+            
+            // 添加分类选项
+            settings.categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.toLowerCase().replace(/\s+/g, '-');
+                option.textContent = category;
+                categorySelect.appendChild(option);
+            });
+        }
+        
+        // 加载分类列表
+        function loadCategoryList() {
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            const categoryListDiv = document.getElementById('categoryList');
+            
+            let html = '<ul style="list-style-type: none; padding-left: 0;">';
+            settings.categories.forEach(category => {
+                html += `
+                    <li style="padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between;">
+                        <span>${category}</span>
+                        <button class="action-btn delete" onclick="removeCategory('${category}')">删除</button>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            
+            categoryListDiv.innerHTML = html;
+        }
+        
+        // 删除分类
+        function removeCategory(category) {
+            if (!confirm(`确定要删除分类 "${category}" 吗？`)) return;
+            
+            // 获取当前设置
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            
+            // 移除分类
+            settings.categories = settings.categories.filter(c => c !== category);
+            
+            // 保存设置
+            localStorage.setItem('feedbackSystemSettings', JSON.stringify(settings));
+            
+            // 更新UI
+            updateCategorySelect();
+            loadCategoryList();
+            
+            // 显示成功消息
+            showAlert('admin', 'success', '分类已删除！');
+        }
+        
+        // 更新管理员仪表板
+        function updateAdminDashboard() {
+            const feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            
+            // 更新总反馈数
+            document.getElementById('adminTotalFeedback').textContent = feedbackData.length;
+            
+            // 更新最新反馈
+            const latestFeedbackList = document.getElementById('latestFeedback');
+            const pendingFeedbackList = document.getElementById('pendingFeedbackList');
+            
+            // 获取最新的5条反馈
+            const latestFeedback = [...feedbackData]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
+            
+            // 获取待回复的反馈
+            const pendingFeedback = feedbackData.filter(f => f.status === 'pending').slice(0, 5);
+            
+            // 更新最新反馈列表
+            if (latestFeedback.length > 0) {
+                let latestHtml = '';
+                latestFeedback.forEach(feedback => {
+                    const date = new Date(feedback.date);
+                    const formattedDate = date.toLocaleDateString('zh-CN');
+                    const shortText = feedback.text.length > 30 
+                        ? feedback.text.substring(0, 30) + '...' 
+                        : feedback.text;
+                    
+                    latestHtml += `
+                        <li>
+                            <span class="feedback-code">${feedback.code}</span>
+                            <span>${shortText}</span>
+                            <span>${formattedDate}</span>
+                        </li>
+                    `;
+                });
+                latestFeedbackList.innerHTML = latestHtml;
+            } else {
+                latestFeedbackList.innerHTML = '<li style="color: #666; text-align: center;">暂无反馈</li>';
+            }
+            
+            // 更新待回复列表
+            if (pendingFeedback.length > 0) {
+                let pendingHtml = '';
+                pendingFeedback.forEach(feedback => {
+                    const date = new Date(feedback.date);
+                    const formattedDate = date.toLocaleDateString('zh-CN');
+                    const shortText = feedback.text.length > 30 
+                        ? feedback.text.substring(0, 30) + '...' 
+                        : feedback.text;
+                    
+                    pendingHtml += `
+                        <li>
+                            <span class="feedback-code">${feedback.code}</span>
+                            <span>${shortText}</span>
+                            <button class="action-btn reply" onclick="replyToFeedback('${feedback.code}')">回复</button>
+                        </li>
+                    `;
+                });
+                pendingFeedbackList.innerHTML = pendingHtml;
+            } else {
+                pendingFeedbackList.innerHTML = '<li style="color: #666; text-align: center;">暂无待回复反馈</li>';
+            }
+        }
+        
+        // 加载反馈表格
+        function loadFeedbackTable() {
+            const feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            const tableDiv = document.getElementById('allFeedbackTable');
+            
+            if (feedbackData.length === 0) {
+                tableDiv.innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-inbox"></i>
+                        <h3>暂无反馈</h3>
+                        <p>尚未收到任何反馈。</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 创建表格
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>编码</th>
+                            <th>日期</th>
+                            <th>类别</th>
+                            <th>反馈内容</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            // 按日期排序（最新的在前）
+            feedbackData.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            feedbackData.forEach(feedback => {
+                const date = new Date(feedback.date);
+                const formattedDate = date.toLocaleDateString('zh-CN');
+                
+                let statusBadge = feedback.status === 'pending' 
+                    ? '<span class="status-pending">待回复</span>' 
+                    : '<span class="status-replied">已回复</span>';
+                
+                // 截断过长的反馈内容
+                const shortText = feedback.text.length > 50 
+                    ? feedback.text.substring(0, 50) + '...' 
+                    : feedback.text;
+                
+                html += `
+                    <tr>
+                        <td><strong>${feedback.code}</strong></td>
+                        <td>${formattedDate}</td>
+                        <td>${feedback.category}</td>
+                        <td>${shortText}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <div class="admin-controls">
+                                <button class="action-btn reply" onclick="replyToFeedback('${feedback.code}')">回复</button>
+                                <button class="action-btn delete" onclick="deleteFeedback('${feedback.code}')">删除</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            tableDiv.innerHTML = html;
+        }
+        
+        // 回复反馈
+        function replyToFeedback(code) {
+            const reply = prompt(`请输入对反馈 ${code} 的回复:`);
+            
+            if (!reply) return;
+            
+            // 获取反馈数据
+            let feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            const feedbackIndex = feedbackData.findIndex(f => f.code === code);
+            
+            if (feedbackIndex === -1) {
+                showAlert('admin', 'error', '未找到该反馈');
+                return;
+            }
+            
+            // 更新反馈
+            feedbackData[feedbackIndex].status = 'replied';
+            feedbackData[feedbackIndex].adminReply = reply;
+            feedbackData[feedbackIndex].replyDate = new Date().toISOString();
+            
+            // 保存数据
+            localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+            
+            // 重新加载表格
+            loadFeedbackTable();
+            
+            // 更新仪表板
+            updateAdminDashboard();
+            
+            // 显示成功消息
+            showAlert('admin', 'success', '回复已发送！');
+        }
+        
+        // 删除反馈
+        function deleteFeedback(code) {
+            if (!confirm(`确定要删除反馈 ${code} 吗？此操作不可撤销。`)) return;
+            
+            // 获取反馈数据
+            let feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            
+            // 过滤掉要删除的反馈
+            feedbackData = feedbackData.filter(f => f.code !== code);
+            
+            // 保存数据
+            localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+            
+            // 重新加载表格
+            loadFeedbackTable();
+            
+            // 更新仪表板
+            updateAdminDashboard();
+            
+            // 更新统计
+            updateStatistics();
+            
+            // 显示成功消息
+            showAlert('admin', 'success', '反馈已删除！');
+        }
+        
+        // 更新统计信息
+        function updateStatistics() {
+            const feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+            
+            // 计算总反馈数
+            document.getElementById('totalFeedback').textContent = feedbackData.length;
+            
+            // 计算待回复和已回复
+            const pendingCount = feedbackData.filter(f => f.status === 'pending').length;
+            const repliedCount = feedbackData.filter(f => f.status === 'replied').length;
+            
+            document.getElementById('pendingFeedback').textContent = pendingCount;
+            document.getElementById('repliedFeedback').textContent = repliedCount;
+            
+            // 计算今日新增
+            const today = new Date().toDateString();
+            const todayCount = feedbackData.filter(f => {
+                const feedbackDate = new Date(f.date).toDateString();
+                return feedbackDate === today;
+            }).length;
+            
+            document.getElementById('todayFeedback').textContent = todayCount;
+            
+            // 更新分类统计表格
+            updateCategoryStatistics(feedbackData);
+        }
+        
+        // 更新分类统计
+        function updateCategoryStatistics(feedbackData) {
+            const categoryCounts = {};
+            const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+            
+            // 初始化分类计数
+            settings.categories.forEach(category => {
+                const key = category.toLowerCase().replace(/\s+/g, '-');
+                categoryCounts[key] = 0;
+            });
+            
+            // 统计分类
+            feedbackData.forEach(feedback => {
+                if (categoryCounts[feedback.category] !== undefined) {
+                    categoryCounts[feedback.category]++;
+                } else {
+                    categoryCounts[feedback.category] = 1;
+                }
+            });
+            
+            // 更新表格
+            const tableBody = document.querySelector('#categoryTable tbody');
+            let html = '';
+            
+            const total = feedbackData.length;
+            
+            for (const [category, count] of Object.entries(categoryCounts)) {
+                const percentage = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                
+                // 获取分类显示名称
+                const displayName = settings.categories.find(c => 
+                    c.toLowerCase().replace(/\s+/g, '-') === category
+                ) || category;
+                
+                html += `
+                    <tr>
+                        <td>${displayName}</td>
+                        <td>${count}</td>
+                        <td>${percentage}%</td>
+                    </tr>
+                `;
+            }
+            
+            tableBody.innerHTML = html;
+        }
+        
+        // 生成系统链接
+        function generateSystemLink() {
+            const currentUrl = window.location.href.split('#')[0]; // 去掉hash部分
+            document.getElementById('systemLink').textContent = currentUrl;
+        }
+        
+        // 显示分享标签页
+        function showShareTab() {
+            // 切换到分享标签页
+            document.querySelector('#adminPanel .tab.active').classList.remove('active');
+            document.querySelector('#adminPanel .tab-content.active').classList.remove('active');
+            document.querySelector('#adminPanel .tab[data-tab="share"]').classList.add('active');
+            document.getElementById('share').classList.add('active');
+            
+            // 生成默认二维码
+            generateQRCode('feedback');
+        }
+        
+        // 从按钮生成二维码
+        function generateQRCodeFromButton() {
+            const activeType = document.querySelector('.qr-option-btn.active').dataset.qrType;
+            generateQRCode(activeType);
+        }
+        
+        // 生成二维码
+        function generateQRCode(type) {
+            const currentUrl = window.location.href.split('#')[0];
+            let qrText = currentUrl;
+            let qrTitle = "反馈人员面板";
+            
+            // 根据类型生成不同的二维码
+            if (type === 'submit') {
+                qrText = currentUrl + '#submit';
+                qrTitle = "直接反馈页面";
+            } else if (type === 'check') {
+                qrText = currentUrl + '#check';
+                qrTitle = "查看回复页面";
+            }
+            
+            // 清空之前的二维码
+            const qrcodeElement = document.getElementById('qrcode');
+            qrcodeElement.innerHTML = '';
+            
+            // 检查QRCode库是否可用
+            if (typeof QRCode === 'undefined') {
+                showAlert('admin', 'error', '二维码库加载失败，请刷新页面重试');
+                return;
+            }
+            
+            try {
+                // 使用QRCode库生成二维码
+                currentQRCode = new QRCode(qrcodeElement, {
+                    text: qrText,
+                    width: 180,
+                    height: 180,
+                    colorDark: "#4b6cb7",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                
+                // 更新二维码标题
+                const qrCodeContainer = document.querySelector('.qr-code');
+                const titleElement = qrCodeContainer.querySelector('p');
+                if (titleElement) {
+                    titleElement.textContent = `扫描二维码访问${qrTitle}`;
+                }
+                
+                showAlert('admin', 'success', '二维码生成成功！');
+                
+                // 保存当前二维码文本用于下载
+                qrcodeElement.dataset.qrText = qrText;
+            } catch (error) {
+                console.error('生成二维码失败:', error);
+                showAlert('admin', 'error', '生成二维码失败，请重试');
+            }
+        }
+        
+        // 下载二维码
+        function downloadQRCode() {
+            const qrcodeElement = document.getElementById('qrcode');
+            const qrText = qrcodeElement.dataset.qrText;
+            
+            if (!qrText) {
+                showAlert('admin', 'error', '请先生成二维码');
+                return;
+            }
+            
+            try {
+                // 创建canvas用于下载
+                const canvas = document.getElementById('qrCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 设置canvas尺寸
+                canvas.width = 400;
+                canvas.height = 400;
+                
+                // 清除canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 创建新的QRCode实例用于下载
+                const qr = new QRCode({
+                    text: qrText,
+                    width: 400,
+                    height: 400,
+                    colorDark: "#4b6cb7",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                
+                // 获取QRCode的canvas
+                const qrCanvas = qr._el.firstChild;
+                
+                // 将QRCode绘制到下载canvas
+                ctx.drawImage(qrCanvas, 0, 0, 400, 400);
+                
+                // 添加系统标题
+                const settings = JSON.parse(localStorage.getItem('feedbackSystemSettings'));
+                const systemTitle = settings.systemTitle || "匿名反馈系统";
+                
+                // 创建下载链接
+                const link = document.createElement('a');
+                link.download = `${systemTitle}-二维码.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                showAlert('admin', 'success', '二维码下载成功！');
+            } catch (error) {
+                console.error('下载二维码失败:', error);
+                showAlert('admin', 'error', '下载二维码失败，请重试');
+            }
+        }
+        
+        // 复制链接到剪贴板
+        function copyLinkToClipboard() {
+            const linkText = document.getElementById('systemLink').textContent;
+            
+            navigator.clipboard.writeText(linkText).then(() => {
+                // 显示复制成功消息
+                const originalText = document.getElementById('copyLinkBtn').innerHTML;
+                document.getElementById('copyLinkBtn').innerHTML = '<i class="fas fa-check"></i> 已复制';
+                
+                setTimeout(() => {
+                    document.getElementById('copyLinkBtn').innerHTML = originalText;
+                }, 2000);
+                
+                showAlert('admin', 'success', '链接已复制到剪贴板！');
+            }).catch(err => {
+                showAlert('admin', 'error', '复制失败，请手动复制链接');
+            });
+        }
+        
+        // 显示提示消息
+        function showAlert(panel, type, message) {
+            let successAlert, errorAlert;
+            
+            if (panel === 'feedback') {
+                successAlert = document.getElementById('successAlert');
+                errorAlert = document.getElementById('errorAlert');
+            } else if (panel === 'admin') {
+                successAlert = document.getElementById('adminSuccessAlert');
+                errorAlert = document.getElementById('adminErrorAlert');
+            } else {
+                // 登录面板使用管理员提示
+                successAlert = document.getElementById('adminSuccessAlert');
+                errorAlert = document.getElementById('adminErrorAlert');
+            }
+            
+            if (type === 'success') {
+                successAlert.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+                successAlert.style.display = 'block';
+                errorAlert.style.display = 'none';
+                
+                // 3秒后自动隐藏
+                setTimeout(() => {
+                    successAlert.style.display = 'none';
+                }, 3000);
+            } else {
+                errorAlert.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+                errorAlert.style.display = 'block';
+                successAlert.style.display = 'none';
+                
+                // 3秒后自动隐藏
+                setTimeout(() => {
+                    errorAlert.style.display = 'none';
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
